@@ -1,0 +1,15 @@
+{
+  "epic": [
+    "omarking"
+  ],
+  "steam": [
+    "king"
+  ],
+  "rockstar": [
+    "nice12"
+  ],
+  "riot": [
+    "1231"
+  ],
+  "discord": []
+}
