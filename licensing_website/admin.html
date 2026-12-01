@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title data-i18n="adminTitle">License Admin — GHANDOUR</title>
+  <style>
+    body{margin:0;font-family:"Segoe UI",sans-serif;background:#080911;color:#f7f5ff}
+    .wrap{padding:30px}
+    .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+    .stat,.table{border:1px solid #292c3c;border-radius:12px;background:#11131f;padding:18px}
+    .table{margin-top:16px;overflow:auto}
+    #error{color:#ffaaa9}
+    table{width:100%;border-collapse:collapse}
+    th,td{text-align:start;padding:10px;border-bottom:1px solid #292c3c;font-size:14px}
+    button{padding:8px 12px;border:0;border-radius:7px;color:white;background:#8b5cf6;cursor:pointer}
+    .language-toggle{position:fixed;top:14px;left:14px;z-index:2;padding:8px 12px;border:1px solid #514277;border-radius:10px;color:#e5dcff;background:#211a34;font:inherit;font-weight:700;cursor:pointer}
+    @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+  <button class="language-toggle" type="button" aria-label="Switch language to Arabic" aria-pressed="false">العربية</button>
+  <div class="wrap">
+    <h1 data-i18n="adminHeading">GHANDOUR License Administration</h1>
+    <div class="stats" id="stats"></div>
+    <div class="table">
+      <h2 data-i18n="generatedLicenses">Generated licenses</h2>
+      <p id="error" role="status" aria-live="polite"></p>
+      <table>
+        <thead><tr><th data-i18n="keyColumn">Key</th><th data-i18n="statusColumn">Status</th><th data-i18n="createdColumn">Created</th><th data-i18n="expiresColumn">Expires</th><th data-i18n="actionColumn">Action</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+  <script src="/language.js"></script>
+  <script>
+    const statKeys = { total: "adminTotal", active: "adminActive", expired: "adminExpired", revoked: "adminRevoked", rewards: "adminRewards" };
+    const language = window.GhandourLanguage;
+    async function load() {
+      const error = document.querySelector("#error");
+      error.textContent = "";
+      try {
+        const statsResponse = await fetch("/api/v1/admin/stats");
+        if (statsResponse.status === 401) {
+          location.replace("/admin-login");
+          return;
+        }
+        if (!statsResponse.ok) throw new Error(`License stats request failed (${statsResponse.status}).`);
+        const s = await statsResponse.json();
+        document.querySelector("#stats").innerHTML = ["total", "active", "expired", "revoked", "rewards"].map((key) => `<div class="stat"><b>${s[key] || 0}</b><br>${language.t(statKeys[key])}</div>`).join("");
+        const licensesResponse = await fetch("/api/v1/admin/licenses");
+        if (!licensesResponse.ok) throw new Error(`License list request failed (${licensesResponse.status}).`);
+        const d = await licensesResponse.json();
+        document.querySelector("#rows").innerHTML = d.licenses.map((license) => {
+          const status = license.status === "active" ? language.t("adminActive")
+            : license.status === "expired" ? language.t("adminExpired")
+            : license.status === "revoked" ? language.t("adminRevoked")
+            : license.status === "pending" ? language.t("adminPending")
+            : license.status;
+          const action = license.status === "revoked"
+            ? language.t("revokedStatus")
+            : `<button onclick="revoke(${JSON.stringify(license.key_value)})">${language.t("revoke")}</button>`;
+          return `<tr><td>${license.key_value}</td><td>${status}</td><td>${license.created_at}</td><td>${license.expires_at}</td><td>${action}</td></tr>`;
+        }).join("");
+      } catch (error) {
+        document.querySelector("#error").textContent = language.t("adminLoadFailed");
+        throw error;
+      }
+    }
+    async function revoke(key) {
+      if (!confirm(language.t("revokeConfirm"))) return;
+      await fetch("/api/v1/admin/licenses/revoke", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key })
+      });
+      load();
+    }
+    window.addEventListener("ghandour-language-change", load);
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title data-i18n="adminLoginTitle">Admin Login</title>
+  <style>
+    body{margin:0;display:grid;place-items:center;min-height:100vh;font-family:"Segoe UI",sans-serif;background:#080911;color:#f7f5ff}
+    .card{width:min(420px,calc(100% - 40px));padding:30px;border:1px solid #292c3c;border-radius:16px;background:#11131f}
+    input,button{width:100%;padding:13px;margin:8px 0;border-radius:8px;font:inherit}
+    input{border:1px solid #34384a;background:#090b12;color:white}
+    button[type=submit]{border:0;color:white;font-weight:700;background:#8b5cf6;cursor:pointer}
+    #message{color:#ffaaa9}
+    .language-toggle{position:fixed;top:14px;left:14px;z-index:2;width:auto;padding:8px 12px;border:1px solid #514277;border-radius:10px;color:#e5dcff;background:#211a34;font:inherit;font-weight:700;cursor:pointer}
+  </style>
+</head>
+<body>
+  <button class="language-toggle" type="button" aria-label="Switch language to Arabic" aria-pressed="false">العربية</button>
+  <form class="card" id="form">
+    <h1 data-i18n="adminLoginHeading">GHANDOUR Admin</h1>
+    <input id="password" type="password" placeholder="Administrator password" data-i18n-placeholder="adminPasswordPlaceholder" required>
+    <button type="submit" data-i18n="signIn">Sign In</button>
+    <p id="message" aria-live="polite"></p>
+  </form>
+  <script src="/language.js"></script>
+  <script>
+    document.querySelector("#form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const response = await fetch("/api/v1/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: document.querySelector("#password").value })
+      });
+      if (response.ok) {
+        location = "/admin";
+      } else {
+        const key = response.status === 503 ? "adminUnconfigured" : "invalidCredentials";
+        document.querySelector("#message").textContent = window.GhandourLanguage.t(key);
+      }
+    });
+  </script>
+</body>
+</html>
